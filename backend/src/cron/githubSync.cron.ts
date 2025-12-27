@@ -1,6 +1,6 @@
 import cron from "node-cron"
 import { RepositoryModel } from "../model/Repository.model"
-import { IssueService } from "../services/issue.service";
+import IssueService from "../services/issue.service";
 
 export class GitHubsyncCron{
     public static start():void{

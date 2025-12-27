@@ -30,3 +30,5 @@ export class IssueService {
     return issues
   }
 }
+
+export default IssueService;

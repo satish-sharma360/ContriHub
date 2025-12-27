@@ -5,6 +5,8 @@ export interface IContribution {
   repoName: string;
   language: string;
   date: Date;
+    prUrl?: string;
+    prState?: string;
 }
 
 const ContributionSchema = new Schema<IContribution>({
@@ -20,6 +22,14 @@ const ContributionSchema = new Schema<IContribution>({
     language:{
         type:String,
         required:true
+    },
+    prUrl:{
+        type:String,
+        required:false
+    },
+    prState:{
+        type:String,
+        required:false
     },
     date:{
         type:Date,

@@ -20,4 +20,10 @@ export class ContributionService{
             activeDays : activeDays.length
         }
     }
+
+    public static async getUserContributions(userId:string){
+        return ContributionModel.find({ userId }).sort({ createdAt: -1 }).lean();
+    }
 }
+
+export default ContributionService;

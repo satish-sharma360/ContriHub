@@ -1,12 +1,13 @@
 import mongoose, { mongo, Schema } from "mongoose";
 
 export interface IUser {
-  githubId: string;
-  username: string;
-  avatarUrl: string;
-  email?: string;
+    githubId: string;
+    username: string;
+    avatarUrl: string;
+    email?: string;
+    githubAccessToken?: string;
+    aiUsageCount?: number;
 }
-
 const UserSchema = new Schema<IUser>({
     githubId:{
         type:String,
@@ -22,6 +23,13 @@ const UserSchema = new Schema<IUser>({
     },
     email:{
         type:String
+    },
+    githubAccessToken: {
+        type: String
+    },
+    aiUsageCount: {
+        type: Number,
+        default: 0
     }
 },{timestamps:true})
 

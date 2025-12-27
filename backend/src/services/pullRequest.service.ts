@@ -20,3 +20,5 @@ export class PullRequestService{
         return response.data
     }
 }
+
+export default PullRequestService;

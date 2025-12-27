@@ -1,25 +1,53 @@
 import axios from "axios";
 import { RepositoryModel } from "../model/Repository.model";
 
-export class repositoryService {
-  public static async fetchAndStore(language: string, level: string) {
-    let starsQuery = "";
-    if (level === "beginner") {
-      starsQuery = "stars:<500";
-    }
-    if (level === "intermediate") {
-      starsQuery = "stars:500..5000";
-    }
-    if (level === "advanced") {
-      starsQuery = "stars:>5000";
-    }
+interface RepoFilter {
+  language: string;
+  level: "beginner" | "intermediate" | "advanced";
+}
 
-    const url = `https://api.github.com/search/repositories?q=language:${language}+${starsQuery}`;
+export class RepositoryService {
+  // 🔹 convert level → mongo stars query
+  private static buildStarsQuery(level: RepoFilter["level"]) {
+    switch (level) {
+      case "beginner":
+        return { stars: { $lt: 500 } };
+      case "intermediate":
+        return { stars: { $gte: 500, $lte: 5000 } };
+      case "advanced":
+        return { stars: { $gt: 5000 } };
+      default:
+        return {};
+    }
+  }
+
+  // 🔹 fetch repositories from DB (CACHE)
+  public static async getFromCache(filter: RepoFilter) {
+    return RepositoryModel.find({
+      language: filter.language,
+      ...this.buildStarsQuery(filter.level),
+    })
+      .sort({ stars: -1 })
+      .limit(30);
+  }
+
+  // 🔹 fetch repositories from GitHub API
+  public static async fetchFromGitHub(filter: RepoFilter) {
+    const starsQuery = (() => {
+      if (filter.level === "beginner") return "stars:<500";
+      if (filter.level === "intermediate") return "stars:500..5000";
+      return "stars:>5000";
+    })();
+
+    const url = `https://api.github.com/search/repositories?q=language:${filter.language}+${starsQuery}&sort=stars&order=desc`;
 
     const response = await axios.get(url);
-    const repos = response.data.items;
+    return response.data.items;
+  }
 
-    for (const repo of repos) {
+  // 🔹 store/update GitHub repos in DB
+  public static async saveToDatabase(githubRepos: any[]): Promise<void> {
+    for (const repo of githubRepos) {
       await RepositoryModel.updateOne(
         { githubRepoId: repo.id },
         {
@@ -34,18 +62,31 @@ export class repositoryService {
           repoUrl: repo.html_url,
           owner: repo.owner.login,
         },
-        {upsert:true}
+        { upsert: true }
       );
     }
+  }
 
-    return repos
+  // 🔹 MAIN ENTRY (used by controller)
+  public static async getRepositories(filter: RepoFilter) {
+    // 1️⃣ Try cache first
+    const cachedRepos = await this.getFromCache(filter);
+    if (cachedRepos.length > 0) {
+      return { source: "cache", data: cachedRepos };
+    }
+
+    // 2️⃣ Fetch from GitHub
+    const githubRepos = await this.fetchFromGitHub(filter);
+
+    // 3️⃣ Save to DB (async safe)
+    await this.saveToDatabase(githubRepos);
+
+    return { source: "github", data: githubRepos };
+  }
+
+  public static async getRandomFromCache(limit = 30) {
+    return RepositoryModel.aggregate([{ $sample: { size: limit } }]);
   }
 }
 
-// Production Thinking
-
-// Avoid repeated GitHub API calls
-
-// Cache data
-
-// DB becomes your source of truth
+export default RepositoryService;

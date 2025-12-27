@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { PullRequestService } from "../services/pullRequest.service";
+import PullRequestService from "../services/pullRequest.service";
 
 export class PullRequestController{
     public static async create(req:Request , res:Response):Promise<void>{
@@ -14,9 +14,11 @@ export class PullRequestController{
             title,
             body,
             head,
-            base = "main"
+            base || "main"
         );
 
         res.status(201).json(pr)
     }
 }
+
+export default PullRequestController;
